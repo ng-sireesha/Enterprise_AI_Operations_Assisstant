@@ -5,6 +5,9 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.api.routes.v1 import router
 from app.vector_store.manager import VectorStoreManager
+from app.database.database import Base
+from app.database.database import engine
+Base.metadata.create_all(bind=engine)
 
 
 @asynccontextmanager

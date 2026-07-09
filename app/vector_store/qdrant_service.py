@@ -9,13 +9,9 @@ class QdrantService:
     def __init__(self):
 
         self.store = QdrantVectorStore.from_existing_collection(
-
             embedding=EmbeddingService().get_model(),
-
             collection_name=settings.COLLECTION_NAME,
-
             url=f"http://{settings.QDRANT_HOST}:{settings.QDRANT_PORT}"
-
         )
 
     def add_documents(self, documents):
@@ -25,6 +21,13 @@ class QdrantService:
     def similarity_search(self, query):
 
         return self.store.similarity_search(
-            query,
+            query=query,
+            k=settings.TOP_K_RESULTS
+        )
+
+    def similarity_search_with_score(self, query):
+
+        return self.store.similarity_search_with_score(
+            query=query,
             k=settings.TOP_K_RESULTS
         )
