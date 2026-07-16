@@ -1,3 +1,5 @@
+from typer import prompt
+
 from app.memory import memory_service
 from app.llm.llm_service import LLMService
 from app.prompts.prompt_builder import PromptBuilder
@@ -48,3 +50,42 @@ class ChatService:
             "confidence": confidence,
             "sources": sources
         }
+    def stream_chat(self, session_id: str, question: str):
+
+        history = memory_service.get_history(session_id)
+
+        search_query = self.rewriter.rewrite(
+            question,
+            history
+        )
+
+        result = self.retriever.retrieve(search_query)
+
+        context = result["context"]
+
+        prompt = PromptBuilder.build(
+        question=question,
+        context=context,
+        history=history
+    )
+
+        complete_answer = ""
+
+        for chunk in self.llm.stream(prompt):
+
+            complete_answer += chunk
+
+            yield chunk
+
+    # Save conversation after streaming finishes
+        memory_service.add_message(
+            session_id,
+            "user",
+            question
+        )
+
+        memory_service.add_message(
+            session_id,
+            "assistant",
+            complete_answer
+        )
