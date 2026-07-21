@@ -1,18 +1,25 @@
-from fastapi import APIRouter, UploadFile, File
+from pathlib import Path
 
-from app.schemas.upload import UploadResponse
+from fastapi import APIRouter, UploadFile, File, HTTPException
 
+from app.loaders.document_loader import DocumentLoader
 from app.services.upload_service import UploadService
 
-router = APIRouter(prefix="/documents", tags=["Documents"])
+router = APIRouter(
+    prefix="/documents",
+    tags=["Documents"]
+)
 
 
-@router.post("/upload", response_model=UploadResponse)
+@router.post("/upload")
 def upload_document(file: UploadFile = File(...)):
 
-    UploadService.upload(file)
+    extension = Path(file.filename).suffix.lower()
 
-    return UploadResponse(
-        filename=file.filename,
-        message="File uploaded successfully"
-    )
+    if extension not in DocumentLoader.SUPPORTED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type: {extension}"
+        )
+
+    return UploadService.upload(file)

@@ -1,3 +1,5 @@
+import re
+
 from app.llm.llm_service import LLMService
 
 
@@ -8,8 +10,9 @@ class QueryRewriter:
 
     def rewrite(self, question: str, history: list) -> str:
 
+        # No history -> no rewrite needed
         if not history:
-            return question
+            return question.strip()
 
         conversation = ""
 
@@ -20,8 +23,19 @@ class QueryRewriter:
             )
 
         prompt = f"""
-You are an AI assistant whose only job is to rewrite the user's latest
-question into a complete standalone search query.
+You are an Enterprise Search Query Rewriter.
+
+Your ONLY job is to rewrite the user's latest question into a complete standalone search query.
+
+Rules:
+- Return ONLY the rewritten query.
+- Do NOT explain anything.
+- Do NOT use markdown.
+- Do NOT say "Here is the rewritten question".
+- Do NOT add quotes.
+- Do NOT number the answer.
+- Preserve the original meaning.
+- Keep it concise.
 
 Conversation History:
 {conversation}
@@ -29,12 +43,29 @@ Conversation History:
 Latest Question:
 {question}
 
-Rewrite the latest question so it can be understood without the conversation.
-
-Return ONLY the rewritten question.
+Rewritten Query:
 """
 
         rewritten_question = self.llm.generate(prompt)
+
+        # -----------------------------
+        # Clean LLM response
+        # -----------------------------
+        rewritten_question = rewritten_question.strip()
+
+        rewritten_question = re.sub(
+            r"(?i)^here\s+is\s+the\s+rewritten\s+question\s*:?\s*",
+            "",
+            rewritten_question,
+        )
+
+        rewritten_question = re.sub(
+            r"(?i)^rewritten\s+(question|query)\s*:?\s*",
+            "",
+            rewritten_question,
+        )
+
+        rewritten_question = rewritten_question.strip().strip('"').strip("'")
 
         print("\n" + "=" * 60)
         print("REWRITTEN QUERY")
@@ -42,4 +73,4 @@ Return ONLY the rewritten question.
         print(rewritten_question)
         print("=" * 60)
 
-        return rewritten_question.strip()
+        return rewritten_question

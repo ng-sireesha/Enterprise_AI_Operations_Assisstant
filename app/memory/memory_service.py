@@ -1,5 +1,4 @@
 from app.database.crud import ChatCRUD
-from app.database.database import SessionLocal
 
 
 class MemoryService:
@@ -11,64 +10,33 @@ class MemoryService:
         message: str
     ):
 
-        db = SessionLocal()
-
-        try:
-
-            ChatCRUD.add_message(
-                db,
-                session_id,
-                role,
-                message
-            )
-
-        finally:
-
-            db.close()
+        ChatCRUD.add_message(
+            session_id=session_id,
+            role=role,
+            message=message
+        )
 
     def get_history(
         self,
         session_id: str
     ):
 
-        db = SessionLocal()
+        history = ChatCRUD.get_history(session_id)
 
-        try:
-
-            history = ChatCRUD.get_history(
-                db,
-                session_id
-            )
-
-            return [
-                {
-                    "role": chat.role,
-                    "message": chat.message
-                }
-                for chat in history
-            ]
-
-        finally:
-
-            db.close()
+        return [
+            {
+                "role": chat.role,
+                "message": chat.message
+            }
+            for chat in history
+        ]
 
     def clear_history(
         self,
         session_id: str
     ):
 
-        db = SessionLocal()
-
-        try:
-
-            ChatCRUD.clear_history(
-                db,
-                session_id
-            )
-
-        finally:
-
-            db.close()
+        ChatCRUD.clear_history(session_id)
 
 
 memory_service = MemoryService()
